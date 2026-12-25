@@ -517,10 +517,9 @@ function TspMonteCarloInner() {
       <Card style={{ marginBottom: "1.5rem" }}>
         <CardTitle>Current Balances</CardTitle>
         <div
+          className="mc-balance-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gridAutoFlow: "column",
             gridTemplateRows: `repeat(${Math.ceil([...core, ...lifecycle].length / 2)}, auto)`,
             columnGap: "2rem",
             rowGap: "0.6rem",

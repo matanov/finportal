@@ -11,6 +11,7 @@
  * matches what's on screen, including the today's-dollars setting.
  */
 
+import { useEffect, useState } from "react";
 import ProjectionChart from "./ProjectionChart";
 import {
   fixedReturnPct,
@@ -116,7 +117,17 @@ export default function TspProjectionReport({
   result: SimulationResult | null;
 }) {
   const endYear = firstYear + horizon;
-  const printed = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  // Set in the browser only: the static HTML is rendered at build time, so a date
+  // there would be the build date and fail hydration on any later day. Refreshed
+  // before printing in case the page was left open overnight.
+  const [printed, setPrinted] = useState("");
+  useEffect(() => {
+    const update = () =>
+      setPrinted(new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
+    update();
+    window.addEventListener("beforeprint", update);
+    return () => window.removeEventListener("beforeprint", update);
+  }, []);
   const heldRows = holdings.filter((h) => h.amount > 0);
   // Every row carries the same account-wide Roth share
   const rothShare = holdings[0]?.rothPct ?? 0;

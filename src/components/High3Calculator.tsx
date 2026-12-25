@@ -184,9 +184,9 @@ function CareerRow({
 
   return (
     <div
+      className="high3-step-row"
       style={{
         display: "grid",
-        gridTemplateColumns: "200px 80px 70px 1fr 36px",
         gap: "0.5rem",
         alignItems: "start",
         padding: "0.75rem",
