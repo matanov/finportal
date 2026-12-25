@@ -47,6 +47,8 @@ const ogImage = new URL('/og-image.png', Astro.site).href;
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <!-- Google Search Console ownership check: removing it loses access to the search data -->
+    <meta name="google-site-verification" content="KgQz9fw3ckp6CtaMKyaywLlew2qfpW8D9nJdXzRBw_0" />
     <slot name="head" />
     <!-- Cloudflare Web Analytics -->
     <script
