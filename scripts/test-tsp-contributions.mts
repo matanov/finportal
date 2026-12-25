@@ -7,10 +7,10 @@
  * so there is no copy of the logic to drift out of date:
  *   - both elections are deducted every paycheck until the personal limit,
  *     so what goes in of each is in proportion to the elections
- *   - regular limit ($24,500, Traditional + Roth combined) filled by
+ *   - regular limit ($25,500, Traditional + Roth combined) filled by
  *     Traditional first, then Roth
- *   - catch-up of $8,000 from 50, $11,250 at 60–63, $8,000 again from 64
- *   - catch-up all Roth when salary is over $150,000 (not at exactly $150,000):
+ *   - catch-up of $8,500 from 50, $11,750 at 60–63, $8,500 again from 64
+ *   - catch-up all Roth when salary is over $155,000 (not at exactly $155,000):
  *     Roth contributions count as the catch-up first, and Traditional is moved
  *     to Roth only for any shortfall
  *   - every elected dollar is either contributed or reported as over the limit
@@ -132,17 +132,17 @@ const byType = (i: Parameters<typeof contributionBreakdown>[0]) => {
   return [b.regularTraditional + b.catchUpTraditional, b.regularRoth + b.catchUpRoth];
 };
 const cases: [string, Parameters<typeof contributionBreakdown>[0], number, number][] = [
-  // Over $150,000: $24,500 Traditional + catch-up as Roth stays as elected
-  ["51, $190k, $24,500 T + $8,000 R", { salary: 190_000, mode: "dollars", traditional: 24_500, roth: 8_000, age: 51 }, 24_500, 8_000],
-  // Over $150,000, all Traditional: the catch-up goes in as Roth automatically
-  ["51, $190k, $32,500 T only", { salary: 190_000, mode: "dollars", traditional: 32_500, roth: 0, age: 51 }, 24_500, 8_000],
+  // Over $155,000: $25,500 Traditional + catch-up as Roth stays as elected
+  ["51, $190k, $25,500 T + $8,500 R", { salary: 190_000, mode: "dollars", traditional: 25_500, roth: 8_500, age: 51 }, 25_500, 8_500],
+  // Over $155,000, all Traditional: the catch-up goes in as Roth automatically
+  ["51, $190k, $34,000 T only", { salary: 190_000, mode: "dollars", traditional: 34_000, roth: 0, age: 51 }, 25_500, 8_500],
   // Roth short of the catch-up: Traditional covers the rest, moved to Roth
-  ["51, $190k, $30,000 T + $2,500 R", { salary: 190_000, mode: "dollars", traditional: 30_000, roth: 2_500, age: 51 }, 24_500, 8_000],
-  ["61, $190k, $24,500 T + $11,250 R", { salary: 190_000, mode: "dollars", traditional: 24_500, roth: 11_250, age: 61 }, 24_500, 11_250],
-  // $150,000 or less: elections kept as they are
-  ["55, $100k, $24,500 T + $8,000 R", { salary: 100_000, mode: "dollars", traditional: 24_500, roth: 8_000, age: 55 }, 24_500, 8_000],
-  // Under 50 the $24,500 is Traditional + Roth combined, and payroll deducts both each paycheck
-  ["45, $100k, $24,500 T + $5,000 R", { salary: 100_000, mode: "dollars", traditional: 24_500, roth: 5_000, age: 45 }, 24_500 * 24_500 / 29_500, 24_500 * 5_000 / 29_500],
+  ["51, $190k, $31,000 T + $3,000 R", { salary: 190_000, mode: "dollars", traditional: 31_000, roth: 3_000, age: 51 }, 25_500, 8_500],
+  ["61, $190k, $25,500 T + $11,750 R", { salary: 190_000, mode: "dollars", traditional: 25_500, roth: 11_750, age: 61 }, 25_500, 11_750],
+  // $155,000 or less: elections kept as they are
+  ["55, $100k, $25,500 T + $8,500 R", { salary: 100_000, mode: "dollars", traditional: 25_500, roth: 8_500, age: 55 }, 25_500, 8_500],
+  // Under 50 the $25,500 is Traditional + Roth combined, and payroll deducts both each paycheck
+  ["45, $100k, $25,500 T + $5,000 R", { salary: 100_000, mode: "dollars", traditional: 25_500, roth: 5_000, age: 45 }, 25_500 * 25_500 / 30_500, 25_500 * 5_000 / 30_500],
 ];
 for (const [label, input, t, r] of cases) {
   const [gotT, gotR] = byType(input);
@@ -158,19 +158,19 @@ for (const [trad, roth, match] of [[0, 0, 0], [1, 0, 1_000], [3, 0, 3_000], [4, 
 }
 const pay200 = 200_000 / PAY_PERIODS;
 const matchOn = (periods: number) => periods * 0.04 * pay200;
-// 20% of $200,000 at 55 is $1,538.46 a paycheck. The $24,500 regular limit is reached in period 16, but
-// contributions carry on as catch-up and every one of them is matched. The $32,500 limit runs out part-way
-// through period 22, which takes only $192.31 (2.5% of pay). So 21 paychecks earn the full 4% match, period 22
-// earns 2.5% of pay, and the last four earn nothing because nothing is contributed: 1.5% + 4 x 4% of pay is lost.
+// 20% of $200,000 at 55 is $1,538.46 a paycheck. The $25,500 regular limit is reached in period 17, but
+// contributions carry on as catch-up and every one of them is matched. The $34,000 limit runs out part-way
+// through period 23, which takes only $153.85 (2% of pay). So 22 paychecks earn the full 4% match, period 23
+// earns 2% of pay, and the last three earn nothing because nothing is contributed: 2% + 3 x 4% of pay is lost.
 const frontLoaded = contributionBreakdown({ salary: 200_000, mode: "percent", traditional: 20, roth: 0, age: 55 });
-expect(near(frontLoaded.agencyMatch, matchOn(21) + 0.025 * pay200), `front-loaded match ${frontLoaded.agencyMatch}, expected ${matchOn(21) + 0.025 * pay200}`);
-expect(near(frontLoaded.matchLost, 0.175 * pay200), `front-loaded match lost ${frontLoaded.matchLost}, expected ${0.175 * pay200}`);
-expect(frontLoaded.limitReachedPeriod === 22, `full limit reached in period ${frontLoaded.limitReachedPeriod}, expected 22`);
-// The same election at 45 has no catch-up: contributions and the match both stop in period 16
+expect(near(frontLoaded.agencyMatch, matchOn(22) + 0.02 * pay200), `front-loaded match ${frontLoaded.agencyMatch}, expected ${matchOn(22) + 0.02 * pay200}`);
+expect(near(frontLoaded.matchLost, 0.14 * pay200), `front-loaded match lost ${frontLoaded.matchLost}, expected ${0.14 * pay200}`);
+expect(frontLoaded.limitReachedPeriod === 23, `full limit reached in period ${frontLoaded.limitReachedPeriod}, expected 23`);
+// The same election at 45 has no catch-up: contributions and the match both stop in period 17
 const noCatchUp = contributionBreakdown({ salary: 200_000, mode: "percent", traditional: 20, roth: 0, age: 45 });
-expect(near(noCatchUp.agencyMatch, matchOn(16)) && near(noCatchUp.matchLost, matchOn(10)), `20% at 45: match ${noCatchUp.agencyMatch}, lost ${noCatchUp.matchLost}`);
-expect(noCatchUp.limitReachedPeriod === 16, `20% at 45: limit reached in period ${noCatchUp.limitReachedPeriod}, expected 16`);
-// 16% at 55 uses $32,000 of the $32,500 limit, so contributions run all year and so does the full match
+expect(near(noCatchUp.agencyMatch, matchOn(17)) && near(noCatchUp.matchLost, matchOn(9)), `20% at 45: match ${noCatchUp.agencyMatch}, lost ${noCatchUp.matchLost}`);
+expect(noCatchUp.limitReachedPeriod === 17, `20% at 45: limit reached in period ${noCatchUp.limitReachedPeriod}, expected 17`);
+// 16% at 55 uses $32,000 of the $34,000 limit, so contributions run all year and so does the full match
 const notCut = contributionBreakdown({ salary: 200_000, mode: "percent", traditional: 16, roth: 0, age: 55 });
 expect(near(notCut.notContributed, 0) && notCut.limitReachedPeriod === null, "16% at 55 should not hit the full limit");
 expect(near(notCut.agencyMatch, matchOn(26)) && near(notCut.matchLost, 0), `16% at 55 match ${notCut.agencyMatch}, expected ${matchOn(26)}`);
@@ -185,7 +185,7 @@ for (const [salary, age] of [[100_000, 55], [150_000, 55], [200_000, 55], [240_0
   const b = contributionBreakdown({ salary, mode: "percent", traditional: maxPct, roth: 0, age });
   expect(near(b.agencyMatch, salary * 0.04) && near(b.matchLost, 0), `max out at ${age} on $${salary}: match ${b.agencyMatch}, expected ${salary * 0.04}`);
 }
-// 30% of $100,000 at 55 is $30,000 a year, under the $32,500 limit: contributions and the full $4,000 match run all year
+// 30% of $100,000 at 55 is $30,000 a year, under the $34,000 limit: contributions and the full $4,000 match run all year
 const thirty = contributionBreakdown({ salary: 100_000, mode: "percent", traditional: 30, roth: 0, age: 55 });
 expect(near(thirty.agencyMatch, 4_000) && near(thirty.matchLost, 0), `30% of $100k at 55: match ${thirty.agencyMatch}, expected 4000`);
 // Roth-only front-loading earns the same match as Traditional-only
@@ -202,15 +202,15 @@ for (const r of rows) {
   const age = r.age as number;
   expect(near(r.employeeTraditional, L.elective), `yearly age ${age}: Traditional ${r.employeeTraditional}`);
   expect(near(r.employeeRoth, expectedCatchUp(age)), `yearly age ${age}: Roth ${r.employeeRoth}`);
-  // Agency money follows the yearly limit: 49 has no catch-up so the match stops in period 16; 50-59 and 64+
-  // keep contributing (and being matched) until the $32,500 limit runs out in period 22; 60-63 have the higher limit
+  // Agency money follows the yearly limit: 49 has no catch-up so the match stops in period 17; 50-59 and 64+
+  // keep contributing (and being matched) until the $34,000 limit runs out in period 23; 60-63 have the higher limit
   const wantAgency = 200_000 * 0.01 + expectedMatch(200_000, 20, age);
   expect(near(r.agency, wantAgency), `yearly age ${age}: agency ${r.agency}, expected ${wantAgency}`);
 }
 const agencyAt = (age: number) => rows.find((r) => r.age === age)!.agency;
-expect(near(agencyAt(49), 2_000 + matchOn(16)), "age 49: no catch-up, match stops in period 16");
-expect(near(agencyAt(55), 2_000 + matchOn(21) + 0.025 * pay200), "age 55: matched through the $32,500 limit");
-expect(near(agencyAt(62), 2_000 + matchOn(23) + 0.03875 * pay200), "age 62: matched through the higher $35,750 limit");
+expect(near(agencyAt(49), 2_000 + matchOn(17)), "age 49: no catch-up, match stops in period 17");
+expect(near(agencyAt(55), 2_000 + matchOn(22) + 0.02 * pay200), "age 55: matched through the $34,000 limit");
+expect(near(agencyAt(62), 2_000 + matchOn(24) + 0.03625 * pay200), "age 62: matched through the higher $37,250 limit");
 
 // --- Dollar mode with no salary: Roth test can't run, and says so -----------
 const noSalary = contributionBreakdown({ salary: 0, mode: "dollars", traditional: 35_000, roth: 0, age: 61 });

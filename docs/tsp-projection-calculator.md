@@ -4,7 +4,7 @@ The calculator lives at `/tsp/projection/`. This document describes, end to end,
 input, which rule or formula it applies at each step, where each rule comes from, and what it deliberately
 does not model.
 
-- **Last checked against the code and the TSP sources:** 2026-09-24
+- **Last checked against the code and the TSP sources:** 2026-12-25
 - **Keep it current:** change this file in the same commit as any change to a rule, limit or formula.
 - **Status and open work** are tracked in [Issue #5](https://github.com/matanov/finportal/issues/5). The
   yearly figures to refresh are in [Issue #6](https://github.com/matanov/finportal/issues/6).
@@ -111,25 +111,25 @@ total identical).
 
 ## 4. Constants and rules
 
-### 4.1 IRS limits (`CONTRIBUTION_LIMITS`, tax year 2026)
+### 4.1 IRS limits (`CONTRIBUTION_LIMITS`, tax year 2027)
 
-| Constant | 2026 value | Meaning |
+| Constant | 2027 value | Meaning |
 |---|---|---|
-| `year` | 2026 | The tax year the limits belong to **and the first year of the projection**. Change it even if the limits do not change. |
-| `elective` | $24,500 | Employee contributions, Traditional and Roth **combined**, not counting catch-up |
-| `catchUp50` | $8,000 | Extra catch-up: ages 50 to 59, and from age 64 on |
-| `catchUp60to63` | $11,250 | Extra catch-up for ages 60, 61, 62 and 63 (replaces the $8,000, it does not add to it) |
-| `rothCatchUpWageThreshold` | $150,000 | If prior-year wages were above this, all catch-up must be Roth |
+| `year` | 2027 | The tax year the limits belong to **and the first year of the projection**. Change it even if the limits do not change. |
+| `elective` | $25,500 | Employee contributions, Traditional and Roth **combined**, not counting catch-up |
+| `catchUp50` | $8,500 | Extra catch-up: ages 50 to 59, and from age 64 on |
+| `catchUp60to63` | $11,750 | Extra catch-up for ages 60, 61, 62 and 63 (replaces the $8,500, it does not add to it) |
+| `rothCatchUpWageThreshold` | $155,000 | If prior-year wages were above this, all catch-up must be Roth |
 | `source` | https://www.tsp.gov/contribution-limits/ | The page the "IRS limits" note links to |
 
 **Personal limit** (`employeeLimit(age)`): `elective` plus the catch-up for that age.
 
 | Age | Catch-up | Personal limit |
 |---|---|---|
-| Not entered, or under 50 | $0 | $24,500 |
-| 50 to 59 | $8,000 | $32,500 |
-| 60 to 63 | $11,250 | $35,750 |
-| 64 and over | $8,000 | $32,500 |
+| Not entered, or under 50 | $0 | $25,500 |
+| 50 to 59 | $8,500 | $34,000 |
+| 60 to 63 | $11,750 | $37,250 |
+| 64 and over | $8,500 | $34,000 |
 
 Catch-up eligibility begins in the calendar year a person turns 50 (TSP fact sheet TSPFS12), which is why the
 age input means the age reached this year.
@@ -182,8 +182,8 @@ roth in        += contributed × rothShare
 What this means:
 
 - **Both elections come out of every paycheck together**, in proportion, until the personal limit is
-  reached. Then contributions stop for the rest of the year. Under 50 the limit is the $24,500 elective
-  limit shared by Traditional and Roth, so electing $24,500 Traditional plus some Roth goes over it and both
+  reached. Then contributions stop for the rest of the year. Under 50 the limit is the $25,500 elective
+  limit shared by Traditional and Roth, so electing $25,500 Traditional plus some Roth goes over it and both
   are cut back proportionally.
 - The paycheck in which the limit runs out takes only what still fits, and every later paycheck takes
   nothing. `limitReachedPeriod` records the first paycheck that was cut short.
@@ -206,15 +206,15 @@ Pass 1 gave the yearly totals `tradIn` and `rothIn`. Pass 2 labels the dollars, 
 catch-up rule and for the breakdown table. It never changes a total or the agency money.
 
 ```
-catchUp = max(0, tradIn + rothIn − 24,500)          (only anything above the regular limit)
+catchUp = max(0, tradIn + rothIn − 25,500)          (only anything above the regular limit)
 ```
 
 **Normal case** (no Roth catch-up requirement): Traditional fills the regular limit first, then Roth. Anything
 above the regular limit is catch-up and keeps the tax type it was elected as.
 
 ```
-regularTraditional = min(tradIn, 24,500)
-regularRoth        = min(rothIn, 24,500 − regularTraditional)
+regularTraditional = min(tradIn, 25,500)
+regularRoth        = min(rothIn, 25,500 − regularTraditional)
 catchUpTraditional = tradIn − regularTraditional
 catchUpRoth        = rothIn − regularRoth
 ```
@@ -224,7 +224,7 @@ above the threshold must make **all** catch-up contributions as Roth, regardless
 calculator applies it when:
 
 ```
-catch-up is available at this age   AND   salary > $150,000
+catch-up is available at this age   AND   salary > $155,000
 ```
 
 (Salary stands in for prior-year wages. See [section 11](#11-assumptions-and-known-limitations).) Then:
@@ -238,8 +238,8 @@ regularRoth        = rothIn + moved − catchUp
 ```
 
 The person's Roth contributions count as the catch-up first, and Traditional is moved only to cover any
-shortfall. So electing $24,500 Traditional plus $8,000 Roth stays exactly as elected, and electing $32,500
-all Traditional becomes $24,500 Traditional plus $8,000 Roth automatically. `moved` is reported as
+shortfall. So electing $25,500 Traditional plus $8,500 Roth stays exactly as elected, and electing $34,000
+all Traditional becomes $25,500 Traditional plus $8,500 Roth automatically. `moved` is reported as
 `traditionalRedirectedToRoth` and shown to the user.
 
 If a salary has not been entered, the test cannot run. The calculator does not apply the rule, and flags
@@ -257,7 +257,7 @@ total         = employeeTotal + agencyTotal
 
 | Situation | Behavior |
 |---|---|
-| No age entered | Treated as under 50: no catch-up, $24,500 limit |
+| No age entered | Treated as under 50: no catch-up, $25,500 limit |
 | Dollars mode, no salary | Employee contributions work normally, but **agency money is zero** (it is a percentage of pay), and the Roth catch-up test cannot run |
 | Election above the limit | The excess is reported as `notContributed`, with the paycheck in which contributions stop and the match lost |
 | Election exactly reaches the limit in the last paycheck | Nothing is cut, no match is lost |
@@ -271,22 +271,22 @@ Every figure below was produced by running the real functions, not calculated by
 |---|---|---|
 | A | Age 40, $100,000, 5% Traditional | Employee $5,000. Agency $1,000 automatic + $4,000 match. Total $10,000. |
 | B | Same, but 5% **Roth** | Identical: employee $5,000, match $4,000. Roth earns the same match as Traditional. |
-| C | Age 40, $200,000, 20% Traditional ($1,538.46 a paycheck) | Limit ($24,500) is reached in paycheck 16. $15,500 of the election is not contributed. Match $4,923.08, **$3,076.92 lost** (paychecks 17 to 26 earn nothing). Agency total $6,923.08. |
-| D | Age 55, $200,000, 20% Traditional | Personal limit $32,500, reached in paycheck 22. $7,500 not contributed. Salary is over $150,000, so the $8,000 of catch-up must be Roth: regular Traditional $24,500, catch-up Roth $8,000, of which $8,000 was **redirected** from Traditional. Match $6,653.85 (21 full paychecks plus part of paycheck 22), $1,346.15 lost. Agency total $8,653.85, overall total $41,153.85. |
-| E | Age 55, $100,000, 30% Traditional | $30,000 is under the $32,500 limit, so contributions run all year and nothing is lost. Regular Traditional $24,500 plus catch-up Traditional $5,500 (salary is under $150,000, so no redirect). Match the full $4,000. |
-| F | Age 45, $100,000, $24,500 Traditional + $5,000 Roth (dollars) | $29,500 elected against a $24,500 limit, reached in paycheck 22. Both are cut in proportion: Traditional $20,347.46, Roth $4,152.54. $5,000 not contributed. Match $3,384.62, $615.38 lost. |
-| G | Age 61, $240,000, $35,750 all Traditional | The full 60 to 63 limit spread over all 26 paychecks. Catch-up $11,250 is redirected to Roth. Full match $9,600 (4% of pay), agency total $12,000. |
+| C | Age 40, $200,000, 20% Traditional ($1,538.46 a paycheck) | Limit ($25,500) is reached in paycheck 17. $14,500 of the election is not contributed. Match $5,230.77, **$2,769.23 lost** (paychecks 18 to 26 earn nothing). Agency total $7,230.77. |
+| D | Age 55, $200,000, 20% Traditional | Personal limit $34,000, reached in paycheck 23. $6,000 not contributed. Salary is over $155,000, so the $8,500 of catch-up must be Roth: regular Traditional $25,500, catch-up Roth $8,500, of which $8,500 was **redirected** from Traditional. Match $6,923.08 (22 full paychecks plus part of paycheck 23), $1,076.92 lost. Agency total $8,923.08, overall total $42,923.08. |
+| E | Age 55, $100,000, 30% Traditional | $30,000 is under the $34,000 limit, so contributions run all year and nothing is lost. Regular Traditional $25,500 plus catch-up Traditional $4,500 (salary is under $155,000, so no redirect). Match the full $4,000. |
+| F | Age 45, $100,000, $25,500 Traditional + $5,000 Roth (dollars) | $30,500 elected against a $25,500 limit, reached in paycheck 22. Both are cut in proportion: Traditional $21,319.67, Roth $4,180.33. $5,000 not contributed. Match $3,384.62, $615.38 lost. |
+| G | Age 61, $240,000, $37,250 all Traditional | The full 60 to 63 limit spread over all 26 paychecks. Catch-up $11,750 is redirected to Roth. Full match $9,600 (4% of pay), agency total $12,000. |
 | H | Dollars mode, $10,000 Traditional, no salary | Employee $10,000. Agency $0. The Roth catch-up test cannot run. |
 
-Case D shows why the match keeps going past $24,500: the $24,500 regular limit is used up during paycheck 16,
-after which contributions are catch-up, and they are matched until the $32,500 limit runs out in paycheck 22.
+Case D shows why the match keeps going past $25,500: the $25,500 regular limit is used up during paycheck 17,
+after which contributions are catch-up, and they are matched until the $34,000 limit runs out in paycheck 23.
 
 ## 7. Year by year
 
 `projectContributions(input, start, years, firstYear, retireAge)` repeats section 5 for each year of the
 horizon.
 
-- **Year 1 is `CONTRIBUTION_LIMITS.year` (2026)**, year 2 is 2027, and so on to the end of the horizon.
+- **Year 1 is `CONTRIBUTION_LIMITS.year` (2027)**, year 2 is 2028, and so on to the end of the horizon.
 - **Age advances one per year**, so catch-up starts in the year the person turns 50 and steps up in the year
   they turn 60 and back down in the year they turn 64. Each year re-runs section 5 with that year's age.
 - **Salary and the IRS limits are held flat** at today's values for the whole horizon.
@@ -298,14 +298,14 @@ horizon.
   investment growth**.
 
 Example: age 49, $200,000, 20% Traditional, retiring at 62 (Traditional rows are regular contributions; Roth
-rows are Roth catch-up, because salary is over $150,000):
+rows are Roth catch-up, because salary is over $155,000):
 
 | Year | Age | Employee Traditional | Employee Roth | Agency | Note |
 |---|---|---|---|---|---|
-| 2026 | 49 | $24,500 | $0 | $6,923.08 | No catch-up yet; contributions and match stop in paycheck 16 |
-| 2027 | 50 | $24,500 | $8,000 | $8,653.85 | Catch-up begins, matched through paycheck 22 |
-| 2037 | 60 | $24,500 | $11,250 | $9,375.00 | Higher 60 to 63 catch-up |
-| 2039 | 62 | $0 | $0 | $0 | Retired: contributions stop, growth continues |
+| 2027 | 49 | $25,500 | $0 | $7,230.77 | No catch-up yet; contributions and match stop in paycheck 17 |
+| 2028 | 50 | $25,500 | $8,500 | $8,923.08 | Catch-up begins, matched through paycheck 23 |
+| 2038 | 60 | $25,500 | $11,750 | $9,663.46 | Higher 60 to 63 catch-up |
+| 2040 | 62 | $0 | $0 | $0 | Retired: contributions stop, growth continues |
 
 ## 8. The projection engine
 
@@ -429,7 +429,7 @@ to a built-in list if `index.json` cannot be loaded.
 
 **Contribution rules**
 
-- **Year 1 is a full calendar year (2026)**, regardless of today's date and of anything already contributed
+- **Year 1 is a full calendar year (2027)**, regardless of today's date and of anything already contributed
   this year.
 - **Salary and limits are flat** for the whole horizon: no raises, no yearly indexing of the IRS limits.
 - **The Roth catch-up test uses current salary** as a stand-in for prior-year wages from the same employer.
@@ -437,8 +437,8 @@ to a built-in list if `index.json` cannot be loaded.
   regular limit Roth automatically; the calculator applies the rule only to catch-up, keeping the person's
   Roth contributions first.
 - **The IRS overall annual additions limit (415(c)) is not applied.** Catch-up is excluded from it (tsp.gov
-  limits page). Using the 2026 figure of $72,000 recorded in Issue #6, employee elective contributions plus
-  agency money would reach it only at roughly $950,000 of pay ($72,000 − $24,500, divided by 5%).
+  limits page). Using the 2027 figure of $75,000 (TSP Bulletin 26-2), employee elective contributions plus
+  agency money would reach it only at roughly $990,000 of pay ($75,000 − $25,500, divided by 5%).
 - **Agency money assumes FERS or BRS** whenever a salary is entered. CSRS participants receive none and there
   is no switch for that. Uniformed-service specifics (combat-zone pay, holding a civilian and a uniformed
   account together) are not modelled.
@@ -479,18 +479,21 @@ document on the date shown.
 |---|---|---|
 | Elective limit applies to Traditional and Roth combined, excluding catch-up. Under 50, contributions stop when it is reached. | TSP fact sheet TSPFS7 "Annual Limit on Elective Deferrals", 1/2026 | Verified 2026-09-24 |
 | Catch-up begins in the calendar year you turn 50. Catch-up does not count against the elective or annual additions limits. | TSPFS12 "Contributions Toward the Catch-Up Limit", 1/2026 | Verified 2026-09-24 |
-| Catch-up of **$8,000** (ages 50 to 59 and 64+) and **$11,250** (ages 60 to 63) | tsp.gov/contribution-limits, catch-up table by birth year | Verified 2026-09-24 |
-| Roth catch-up requirement above **$150,000** prior-year wages; once Traditional reaches the elective limit, further contributions are Roth catch-up | TSPFS7, TSPFS12 and tsp.gov/contribution-limits | Verified 2026-09-24 |
+| Catch-up of **$8,500** (ages 50 to 59 and 64+) and **$11,750** (ages 60 to 63) for 2027 | [TSP Bulletin 26-2](https://www.tsp.gov/bulletins/26-2/), catch-up table by birth year | Verified 2026-12-25 |
+| Roth catch-up requirement for 2027 above **$155,000** of 2026 wages; once Traditional reaches the elective limit, further contributions are Roth catch-up | IRS Notice 2026-66 ([Internal Revenue Bulletin 2026-48](https://www.irs.gov/irb/2026-48_irb)) and TSP Bulletin 26-2 | Verified 2026-12-25 |
 | 1% automatic contribution continues after employee contributions stop | TSPFS7 | Verified 2026-09-24 |
 | Match: dollar for dollar on the first 3%, 50 cents on the next 2%, on the first 5% of basic pay **each pay period**; no contribution in a pay period means no match | TSPFS7 | Verified 2026-09-24 |
 | Match **stops when the elective limit (under 50) or the catch-up limit (50+) is reached**; catch-up contributions are eligible for matching on the first 5% of salary | TSPFS7 and TSPFS12 | Verified 2026-09-24 |
-| **$24,500** elective deferral limit for 2026, **$8,000** standard catch-up, **$11,250** age 60–63 catch-up | [IRS Newsroom, "401(k) limit increases to $24,500 for 2026"](https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500) — names 401(k), 403(b), governmental 457 plans and the federal TSP together | Verified 2026-09-24 |
+| **$25,500** elective deferral limit for 2027, **$8,500** standard catch-up, **$11,750** age 60–63 catch-up | [IRS Newsroom, "401(k) limit increases to $25,500 for 2027"](https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500), tsp.gov/contribution-limits and TSP Bulletin 26-2 | Verified 2026-12-25 |
 | Roth deferrals made earlier in the year count toward the Roth catch-up requirement (IRS final regulations, September 2025) | Recorded in Issue #5 | Not re-verified |
 | 26 pay periods a year | Assumption for federal biweekly pay | n/a |
 | Historical returns | TSP's published monthly returns and daily share prices | See the README |
 
 **Log**
 
+- **2026-12-25, 2027 limits.** All five values in `CONTRIBUTION_LIMITS` moved to 2027, so projections now start
+  in 2027. The printed report and the Guide had 2026 amounts typed into their text; both now read them from
+  `CONTRIBUTION_LIMITS`. The worked examples above were re-run with the new limits.
 - **2026-09-24, catch-up matching corrected.** The calculator had stopped the match at the regular $24,500
   limit and reported the difference as "match lost". TSPFS7 and TSPFS12 say catch-up contributions are matched
   and that matching stops only when the elective limit (under 50) or the catch-up limit (50+) is reached. The

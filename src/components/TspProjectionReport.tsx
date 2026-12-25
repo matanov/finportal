@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import ProjectionChart from "./ProjectionChart";
 import {
+  CONTRIBUTION_LIMITS,
   fixedReturnPct,
   fundLabel,
   isFixedRateFund,
@@ -315,7 +316,7 @@ export default function TspProjectionReport({
           {breakdown.traditionalRedirectedToRoth > 0.5 && (
             <li>
               {fmtMoney(breakdown.traditionalRedirectedToRoth)} of the Traditional election goes in as Roth: catch-up
-              contributions must be Roth above a $150,000 salary.
+              contributions must be Roth above a {fmtMoney(CONTRIBUTION_LIMITS.rothCatchUpWageThreshold)} salary.
             </li>
           )}
           {breakdown.notContributed > 0.5 && (
@@ -378,7 +379,7 @@ export default function TspProjectionReport({
       <Heading>How this was calculated</Heading>
       <ul style={{ margin: 0, paddingLeft: "1.1rem", listStyle: "disc", fontSize: "8.5pt", color: "#475569" }}>
         <li>
-          Contributions follow the {firstYear} IRS limits ($24,500 regular, plus catch-up from age 50), applied paycheck
+          Contributions follow the {firstYear} IRS limits ({fmtMoney(CONTRIBUTION_LIMITS.elective)} regular, plus catch-up from age 50), applied paycheck
           by paycheck over 26 pay periods, with FERS agency contributions (1% automatic plus up to 4% matching on your Traditional and Roth contributions, catch-up included). Salary
           and limits are held flat.
         </li>

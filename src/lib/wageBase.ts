@@ -25,6 +25,7 @@ export const WAGE_BASE: Record<number, number> = {
   2024: 168_600,
   2025: 176_100,
   2026: 184_500,
+  2027: 192_300,
 };
 
 export interface SalaryPoint {

@@ -71,15 +71,15 @@ export const DEFAULT_FUND = "C";
  * them at https://www.tsp.gov/contribution-limits/.
  */
 export const CONTRIBUTION_LIMITS = {
-  year: 2026,
+  year: 2027,
   /** Elective deferral limit: Traditional + Roth employee contributions combined */
-  elective: 24_500,
+  elective: 25_500,
   /** Extra catch-up allowed from the year you turn 50 */
-  catchUp50: 8_000,
+  catchUp50: 8_500,
   /** Higher catch-up for the years you turn 60 through 63 (replaces the age-50 amount) */
-  catchUp60to63: 11_250,
+  catchUp60to63: 11_750,
   /** Prior-year FICA wages above which catch-up contributions must be Roth */
-  rothCatchUpWageThreshold: 150_000,
+  rothCatchUpWageThreshold: 155_000,
   source: "https://www.tsp.gov/contribution-limits/",
 } as const;
 
@@ -165,7 +165,7 @@ export interface ContributionBreakdown {
  *   3. When catch-up must be Roth (salary above the Roth catch-up wage
  *      threshold), the employee's Roth contributions count as the catch-up
  *      first; only if they fall short is the rest of the catch-up taken from
- *      Traditional and moved to Roth. So electing $24,500 Traditional plus
+ *      Traditional and moved to Roth. So electing $25,500 Traditional plus
  *      the catch-up amount as Roth keeps both as elected, and electing
  *      everything as Traditional puts the catch-up in as Roth automatically.
  * Agency money is always Traditional: the automatic 1% every pay period,

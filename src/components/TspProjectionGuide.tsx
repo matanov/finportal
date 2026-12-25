@@ -8,6 +8,8 @@
  * the wording describes what to look for rather than exact button labels.
  */
 
+import { CONTRIBUTION_LIMITS } from "../lib/tspProjection";
+
 const TSP_URL = "https://www.tsp.gov/";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -108,7 +110,7 @@ export default function TspProjectionGuide() {
           <Tag>W-2</Tag>
           The Roth catch-up rule really uses last year's Social Security wages, box 3 of your W-2. This
           calculator uses your current salary instead; if the two are on different sides of{" "}
-          $150,000, keep that in mind.
+          ${CONTRIBUTION_LIMITS.rothCatchUpWageThreshold.toLocaleString("en-US")}, keep that in mind.
         </li>
       </Section>
 
