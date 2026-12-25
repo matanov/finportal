@@ -7,6 +7,8 @@ import {
   cagr, compareToPay, indexTo100, premiumHistory, rankPlans,
 } from "../src/lib/fehb.ts";
 
+import { readFileSync } from "node:fs";
+import { LEO_SUPPLEMENT, leoSpecialRate } from "../src/lib/leoPay.ts";
 import { CPI_SERIES } from "../src/lib/cpi.ts";
 
 let passed = 0;
@@ -55,6 +57,19 @@ const cmp = compareToPay(
 )!;
 check("compare uses shared years only", cmp.firstYear === 1 && cmp.lastYear === 2 && near(cmp.premiumCagr, 0.1) && near(cmp.payCagr, 0.02));
 check("compare needs two shared years", compareToPay([{ year: 1, value: 1 }], [{ year: 1, value: 1 }]) === null);
+
+// Law enforcement special rates: OPM's published figures, coverage and size of the raise
+const payTable = (y: number) => JSON.parse(readFileSync(new URL(`../public/pay-scales/${y}.json`, import.meta.url), "utf8"));
+const [pay25, pay26] = [payTable(2025), payTable(2026)];
+for (const [loc, grade, step, rate] of [
+  ["DCB", 12, 1, 105251], ["DCB", 12, 10, 136830], ["RUS", 12, 1, 91985], ["SF", 12, 1, 114993],
+  ["AK", 11, 1, 86780], ["AK", 13, 5, 140178], ["AK", 15, 10, 197200], ["GS", 12, 10, 102157],
+] as const) check(`LEO ${loc} GS-${grade}/${step}`, leoSpecialRate(2026, loc, pay26[`GS:${grade}:${step}`]) === rate);
+for (const loc of new Set(Object.keys(pay26).map((k) => k.split(":")[0]))) {
+  const rate = leoSpecialRate(2026, loc, pay26["GS:12:1"]);
+  check(`LEO ${loc}: about 3.8% over 2025`, rate != null && near(rate / pay25[`${loc}:12:1`], 1.038, 0.0005));
+}
+check("LEO 2026 covers 59 areas", Object.keys(LEO_SUPPLEMENT[2026]).length === 59);
 check("CPI starts with the premiums, no gaps", CPI_SERIES[0].year === FIRST_FEHB_YEAR && CPI_SERIES.every((p, i) => i === 0 || p.year === CPI_SERIES[i - 1].year + 1));
 check("CPI growth 2012-2026 is 43.5%", near(indexTo100(CPI_SERIES, 2012).find((p) => p.year === 2026)!.value, 143.494, 0.001));
 for (const { value: cov } of COVERAGES) {

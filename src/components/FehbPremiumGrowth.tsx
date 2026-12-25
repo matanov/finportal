@@ -4,6 +4,7 @@
  * Pick a nationwide FEHB plan and see its premium by year.
  *   Growth view:  premium vs. GS pay in a locality, both indexed to the same
  *                 starting year, on a log scale (parallel lines = same growth).
+ *                 Pay can be regular GS or law enforcement special rates.
  *                 A checkbox adds inflation (January CPI-U).
  *   Dollars view: what the employee and the government each pay, biweekly.
  */
@@ -23,6 +24,7 @@ import {
   type YearValue,
 } from "../lib/fehb";
 import { FIRST_PAY_YEAR, LAST_PAY_YEAR, lookupSalary } from "../lib/payLookup";
+import { lookupLeoSalary } from "../lib/leoPay";
 import ErrorBoundary from "./ErrorBoundary";
 import { ScaleToggle, WageLineChart, fmtPct, type Scale } from "./WageLineChart";
 
@@ -35,6 +37,12 @@ const INFLATION_COLOR = "#64748b";
 /** One grade and step stands in for "GS pay": raises within a locality are nearly the same for all */
 const PAY_GRADE = 12;
 const PAY_STEP = 1;
+
+type PayType = "gs" | "leo";
+const PAY_TYPES = {
+  gs: { option: "General Schedule", name: "GS pay", lookup: lookupSalary },
+  leo: { option: "GS law enforcement", name: "LEO pay", lookup: lookupLeoSalary },
+};
 /** Largest gap in annual growth still called "keeping pace" (0.1 pt) */
 const PACE_TOLERANCE = 0.001;
 
@@ -145,6 +153,7 @@ function Inner() {
   const [planId, setPlanId] = useState("10");
   const [coverage, setCoverage] = useState<Coverage>("self");
   const [measure, setMeasure] = useState<Measure>("employee");
+  const [payType, setPayType] = useState<PayType>("gs");
   const [locality, setLocality] = useState("DCB");
   const [scale, setScale] = useState<Scale>("log");
   const [showInflation, setShowInflation] = useState(false);
@@ -155,7 +164,8 @@ function Inner() {
     const years = Array.from({ length: LAST_PAY_YEAR - FIRST_PAY_YEAR + 1 }, (_, i) => FIRST_PAY_YEAR + i);
     Promise.all(
       years.map((year) =>
-        lookupSalary(year, locality, PAY_GRADE, PAY_STEP)
+        PAY_TYPES[payType]
+          .lookup(year, locality, PAY_GRADE, PAY_STEP)
           .then((value) => (value == null ? null : { year, value }))
           .catch(() => null),
       ),
@@ -165,7 +175,7 @@ function Inner() {
     return () => {
       cancelled = true;
     };
-  }, [locality]);
+  }, [locality, payType]);
 
   const plan = PLANS.find((p) => p.id === planId)!;
   const history = premiumHistory(planId, coverage);
@@ -187,15 +197,16 @@ function Inner() {
     ? indexTo100(CPI_SERIES, baseYear).filter((p) => p.year <= last.year)
     : [];
 
+  const payName = PAY_TYPES[payType].name;
   const coverageLabel = COVERAGES.find((c) => c.value === coverage)!.label;
   const measureLabel = measure === "employee" ? "You pay" : "Total premium";
   const gap = comparison ? comparison.premiumCagr - comparison.payCagr : 0;
   const verdict =
     Math.abs(gap) <= PACE_TOLERANCE
-      ? { text: "Keeping pace with GS pay", color: "#0F2244", bg: "#f1f5f9" }
+      ? { text: `Keeping pace with ${payName}`, color: "#0F2244", bg: "#f1f5f9" }
       : gap > 0
-        ? { text: "Rising faster than GS pay", color: "#991b1b", bg: "#fef2f2" }
-        : { text: "Rising slower than GS pay", color: "#166534", bg: "#f0fdf4" };
+        ? { text: `Rising faster than ${payName}`, color: "#991b1b", bg: "#fef2f2" }
+        : { text: `Rising slower than ${payName}`, color: "#166534", bg: "#f0fdf4" };
 
   return (
     <div style={{ fontFamily: "Inter, system-ui, sans-serif" }}>
@@ -231,7 +242,20 @@ function Inner() {
           <option value="employee">What you pay</option>
           <option value="total">Total premium</option>
         </Picker>
-        <Picker id="fehb-locality" label="Compare with GS pay in" value={locality} onChange={setLocality} basis="240px">
+        <Picker
+          id="fehb-pay-type"
+          label="Compare with pay"
+          value={payType}
+          onChange={(v) => setPayType(v as PayType)}
+          basis="170px"
+        >
+          {Object.entries(PAY_TYPES).map(([value, t]) => (
+            <option key={value} value={value}>
+              {t.option}
+            </option>
+          ))}
+        </Picker>
+        <Picker id="fehb-locality" label="Pay locality" value={locality} onChange={setLocality} basis="240px">
           {LOCALITIES.map(([code, name]) => (
             <option key={code} value={code}>
               {name}
@@ -252,7 +276,7 @@ function Inner() {
       >
         <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "0.95rem" }}>
           {plan.name}, {coverageLabel}
-          {scale === "log" ? ` vs. GS pay, growth since ${baseYear}` : ", biweekly premium"}
+          {scale === "log" ? ` vs. ${payName}, growth since ${baseYear}` : ", biweekly premium"}
         </div>
         <ScaleToggle scale={scale} onChange={setScale} />
       </div>
@@ -260,7 +284,7 @@ function Inner() {
       {scale === "log" ? (
         <WageLineChart
           scale="log"
-          ariaLabel={`${plan.name} premium growth compared with GS pay growth since ${baseYear}`}
+          ariaLabel={`${plan.name} premium growth compared with ${payName} growth since ${baseYear}`}
           ticks={indexTicks(Math.max(...[...premiumIndexed, ...payIndexed, ...inflationIndexed].map((p) => p.value)))}
           formatTick={fmtChange}
           formatValue={fmtChange}
@@ -273,7 +297,7 @@ function Inner() {
                 note: `${fmtBiweekly(premium.find((q) => q.year === p.year)!.value)} biweekly`,
               })),
             },
-            ...(payIndexed.length ? [{ label: "GS pay", color: COMPARE_COLOR, points: payIndexed }] : []),
+            ...(payIndexed.length ? [{ label: payName, color: COMPARE_COLOR, points: payIndexed }] : []),
             ...(inflationIndexed.length
               ? [{ label: "Inflation", color: INFLATION_COLOR, dashed: true, points: inflationIndexed }]
               : []),
@@ -325,7 +349,7 @@ function Inner() {
 
       <p style={{ fontSize: "0.8rem", color: "#64748b", margin: "0.25rem 0 0" }}>
         {scale === "log"
-          ? `${showInflation ? "All" : "Both"} lines start at 0% in ${baseYear}. Log scale: equal percentage growth draws parallel lines, so a widening gap means premiums are outrunning pay. GS pay is a GS-${PAY_GRADE} Step ${PAY_STEP} salary.${showInflation ? " Inflation is the CPI-U, January to January." : ""}`
+          ? `${showInflation ? "All" : "Both"} lines start at 0% in ${baseYear}. Log scale: equal percentage growth draws parallel lines, so a widening gap means premiums are outrunning pay. ${payName} is a GS-${PAY_GRADE} Step ${PAY_STEP} salary.${payType === "leo" ? " Law enforcement pay matches regular GS pay through 2025, then uses OPM's 2026 special rates for covered law enforcement personnel." : ""}${showInflation ? " Inflation is the CPI-U, January to January." : ""}`
           : "Dollar scale: the two shares add up to the total premium."}
       </p>
 
@@ -356,7 +380,7 @@ function Inner() {
                 value={fmtPct(comparison.premiumCagr, 1)}
               />
               <Stat
-                label={`GS pay growth / yr, ${comparison.firstYear}–${comparison.lastYear}`}
+                label={`${payName} growth / yr, ${comparison.firstYear}–${comparison.lastYear}`}
                 value={fmtPct(comparison.payCagr, 1)}
               />
             </>

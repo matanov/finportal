@@ -164,7 +164,8 @@ OPM publishes the next year's premiums around October on its [Premiums page](htt
 2. Save it as `src/data/raw/fehb/YYYY-fehb-ffs-premium-rates.xlsx`.
 3. Run `uv run --with pdfplumber --with openpyxl --with xlrd scripts/fehb-convert.py`. It rebuilds `src/data/fehb/ffs-premiums.json` from every raw file, and stops without writing if the shares don't add up to the total or a year disagrees with the next year's "previous year" column. A brand-new plan needs a name in the script's `PLANS` list.
 4. When BLS publishes January's CPI-U in mid-February, add it to `src/lib/cpi.ts` (the chart's optional inflation line).
-5. Run `npm run test:fehb`, then update the article's table and any figures quoted in its text.
+5. If OPM sets new law enforcement special rates (tables L001–L059), add the year to `src/lib/leoPay.ts` together with that year's GS pay tables.
+6. Run `npm run test:fehb`, then update the article's table and any figures quoted in its text.
 
 2021–2023 come from OPM's [Public Use Files](https://www.opm.gov/healthcare-insurance/healthcare/transparency-in-healthcare/public-use-files/), because OPM's own rate pages for those years are empty.
 
