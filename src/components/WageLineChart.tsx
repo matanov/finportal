@@ -3,7 +3,8 @@
  *
  * Dependency-free inline SVG line chart for salary-vs-wage-base views, plus
  * the Growth (log) / Dollars scale toggle that goes with it. Shared by
- * WageBaseComparison and CareerWageChart.
+ * WageBaseComparison and CareerWageChart. FehbPremiumGrowth also uses the
+ * chart, passing its own ticks and number formats.
  *
  * On the log scale, equal percentage growth draws parallel lines, so two
  * series that grow at the same rate stay the same distance apart.
@@ -23,6 +24,8 @@ export interface ChartPoint {
 export interface ChartSeries {
   label: string;
   color: string;
+  /** Draw as a dashed line, for a benchmark */
+  dashed?: boolean;
   points: ChartPoint[];
 }
 
@@ -162,10 +165,18 @@ export function WageLineChart({
   series,
   scale,
   ariaLabel,
+  ticks: customTicks,
+  formatTick = fmtAxis,
+  formatValue = fmtMoney,
 }: {
   series: ChartSeries[];
   scale: Scale;
   ariaLabel: string;
+  /** Y-axis ticks; those outside the plotted range are dropped. Default: salary-sized dollar ticks */
+  ticks?: number[];
+  formatTick?: (n: number) => string;
+  /** Number format in the hover text */
+  formatValue?: (n: number) => string;
 }) {
   const [containerRef, containerWidth] = useWidth<HTMLDivElement>(720);
 
@@ -198,7 +209,9 @@ export function WageLineChart({
     padding.left + ((year - firstYear) / (lastYear - firstYear || 1)) * plotW;
   const y = (v: number) => padding.top + plotH - t(v) * plotH;
 
-  const ticks = scale === "log" ? logTicks(lo, hi) : linearTicks(hi);
+  const ticks =
+    customTicks?.filter((v) => v >= lo && v <= hi) ??
+    (scale === "log" ? logTicks(lo, hi) : linearTicks(hi));
   const yearLabelEvery = compact ? 5 : years.length > 8 ? 2 : 1;
 
   const lastPoints = series.map((s) => s.points[s.points.length - 1]);
@@ -236,7 +249,7 @@ export function WageLineChart({
               fontSize="11"
               fill="#94a3b8"
             >
-              {fmtAxis(v)}
+              {formatTick(v)}
             </text>
           </g>
         ))}
@@ -266,6 +279,7 @@ export function WageLineChart({
             fill="none"
             stroke={s.color}
             strokeWidth={2.5}
+            strokeDasharray={s.dashed ? "6 5" : undefined}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -281,9 +295,9 @@ export function WageLineChart({
               r={3}
               fill={s.color}
             >
+              {/* One string, not several children: React can't hydrate a multi-part <title> */}
               <title>
-                {p.year} {s.label}: {fmtMoney(p.value)}
-                {p.note ? ` (${p.note})` : ""}
+                {`${p.year} ${s.label}: ${formatValue(p.value)}${p.note ? ` (${p.note})` : ""}`}
               </title>
             </circle>
           )),

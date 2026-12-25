@@ -52,6 +52,7 @@ Live site: **https://fersmath.com**
 │       └── consolidate-feedback.yml # Daily: roll feedback/inbox/*.json into feedback/log.jsonl
 ├── scripts/
 │   ├── opm-convert.py            # OPM Excel pay table -> JSON (manual, run once per new year)
+│   ├── fehb-convert.py           # OPM FEHB premium files -> JSON (manual, run once per new year)
 │   ├── build-pay-lookup.mjs      # src/data/pay-scales/*.json  -> public/pay-scales/*.json
 │   ├── fetch-tsp-prices.mjs      # tsp.gov CSV -> src/data/tsp/fund-price-history.csv
 │   ├── build-tsp-lookup.mjs      # src/data/tsp/*.csv -> public/tsp/*.json
@@ -70,7 +71,8 @@ Live site: **https://fersmath.com**
 │   │   └── articles/             # Blog articles, one .mdx file each (see Writing Articles)
 │   ├── data/
 │   │   ├── pay-scales/           # Converted OPM pay tables (JSON), one file per year (manual)
-│   │   ├── raw/                  # Original OPM Excel downloads, kept for provenance (manual)
+│   │   ├── fehb/                 # Converted FEHB premiums, nationwide plans (JSON, manual)
+│   │   ├── raw/                  # Original OPM downloads (GS pay; FEHB in raw/fehb/), kept for provenance (manual)
 │   │   └── tsp/                  # Raw TSP price history CSV (fetched daily)
 │   ├── layouts/
 │   ├── lib/                      # Pure calculation logic, one module per calculator
@@ -88,6 +90,7 @@ npm run dev        # Start dev server at localhost:4321
 npm run build      # Build for production
 npm run preview    # Preview production build locally
 npm run test:tsp   # Check the TSP contribution rules and projection simulation
+npm run test:fehb  # Check the FEHB premium data and growth math
 ```
 
 ## Writing Articles
@@ -122,7 +125,7 @@ The page layout, breadcrumb, byline and typography come from `src/layouts/Articl
 
 ## Updating Data Sources
 
-The site has two data pipelines, with very different update processes because of what each source actually publishes:
+The site has three data pipelines, with very different update processes because of what each source actually publishes:
 
 ### GS Pay Scales — manual, ~once a year
 
@@ -152,6 +155,18 @@ Before moving a new year's JSON into `src/data/pay-scales/`, check it against a 
 - **Output shape**: grades 1–15, 10 steps per grade, no unexpected nulls.
 - **Locality set diff** against the adjacent year: some churn (a handful of codes added/removed) is normal — OPM periodically realigns locality-pay areas — but wholesale differences mean something's wrong with the read.
 - **A known-value spot check**: look up the same locality/grade/step (e.g. `RUS` — Rest of US — GS-1 Step 1) across a few consecutive years and eyeball the trend. It should track known history — e.g. federal pay was frozen 2011–2013, so that value should be *identical* across those three years and then move in 2014.
+
+### FEHB Premiums — manual, once a year
+
+OPM publishes the next year's premiums around October on its [Premiums page](https://www.opm.gov/healthcare-insurance/healthcare/plan-information/premiums/). They feed the FEHB premium article's charts (nationwide fee-for-service plans, biweekly non-postal rates, 2012 onward).
+
+1. In a browser, download the FFS "Premium Rates" Excel file. OPM blocks command-line downloads.
+2. Save it as `src/data/raw/fehb/YYYY-fehb-ffs-premium-rates.xlsx`.
+3. Run `uv run --with pdfplumber --with openpyxl --with xlrd scripts/fehb-convert.py`. It rebuilds `src/data/fehb/ffs-premiums.json` from every raw file, and stops without writing if the shares don't add up to the total or a year disagrees with the next year's "previous year" column. A brand-new plan needs a name in the script's `PLANS` list.
+4. When BLS publishes January's CPI-U in mid-February, add it to `src/lib/cpi.ts` (the chart's optional inflation line).
+5. Run `npm run test:fehb`, then update the article's table and any figures quoted in its text.
+
+2021–2023 come from OPM's [Public Use Files](https://www.opm.gov/healthcare-insurance/healthcare/transparency-in-healthcare/public-use-files/), because OPM's own rate pages for those years are empty.
 
 ### TSP Fund Prices — automated, daily
 

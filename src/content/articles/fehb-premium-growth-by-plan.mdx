@@ -1,0 +1,94 @@
+---
+title: "FEHB Premiums vs. Federal Pay: How Fast Is Your Plan Growing?"
+description: How premiums for nationwide FEHB plans have grown since 2012 compared with GS pay, with interactive charts by plan and coverage.
+category: Health Benefits
+published: 2026-12-25
+---
+
+import ChartBox from '../../components/ChartBox.astro';
+import CollapsibleTable from '../../components/CollapsibleTable.astro';
+import FehbPremiumGrowth from '../../components/FehbPremiumGrowth';
+import FehbPlanRanking from '../../components/FehbPlanRanking';
+
+{/*
+  All premiums: OPM rate files archived in src/data/raw/fehb/, converted by
+  scripts/fehb-convert.py. Biweekly, non-postal, nationwide (fee-for-service) plans.
+  GS pay growth: OPM GS pay tables, GS-12 Step 1, 2012-2026 (no 2027 table yet).
+*/}
+
+In 2012, a federal employee with Self Only coverage under Blue Cross Blue Shield Standard
+paid $85.58 every two weeks. In 2027, the same coverage costs $204.65. That works
+out to an average increase of about 6% a year for fifteen years. GS pay did not come close.
+
+Pick your plan below to see how its premium has grown next to GS pay in your locality. Check
+"Show inflation" to add consumer prices to the chart.
+
+<ChartBox>
+  <FehbPremiumGrowth client:load />
+</ChartBox>
+
+## Why your share can move differently from the premium
+
+The government pays part of every premium: 72% of the average premium across the program,
+but never more than 75% of any one plan's premium. The first limit is a dollar amount that
+is the same for every plan with the same type of coverage. For Self Only in 2027, it is
+$352.04 every two weeks.
+
+That has two effects:
+
+- **In a lower-cost plan, you pay 25%.** Your share rises and falls exactly with the premium.
+- **In a higher-cost plan, you pay everything above the dollar limit.** If your premium rises
+  faster than the program average, you absorb the difference.
+
+It can also work in your favor. The premium for GEHA High Self Only did not change at all
+for 2027, but the government's dollar limit went up. The employee's share fell from $195.29
+to $168.01.
+
+## Fifteen years of Blue Cross Standard
+
+The table shows Self Only coverage under Blue Cross Blue Shield Standard, per pay period.
+
+<CollapsibleTable
+  showLast={6}
+  caption="Blue Cross Blue Shield Standard, Self Only, biweekly. Source: OPM premium rates."
+>
+
+| Year | Total premium | Government pays | You pay | Change in your share |
+|---|--:|--:|--:|--:|
+| 2012 | $271.33 | $185.75 | $85.58 | — |
+| 2013 | $276.75 | $190.84 | $85.91 | +0.4% |
+| 2014 | $284.50 | $196.68 | $87.82 | +2.2% |
+| 2015 | $293.04 | $202.01 | $91.03 | +3.7% |
+| 2016 | $313.55 | $213.37 | $100.18 | +10.1% |
+| 2017 | $327.66 | $221.67 | $105.99 | +5.8% |
+| 2018 | $342.41 | $229.25 | $113.16 | +6.8% |
+| 2019 | $342.41 | $230.18 | $112.23 | −0.8% |
+| 2020 | $352.68 | $235.77 | $116.91 | +4.2% |
+| 2021 | $365.03 | $241.58 | $123.45 | +5.6% |
+| 2022 | $372.33 | $244.86 | $127.47 | +3.3% |
+| 2023 | $402.12 | $259.72 | $142.40 | +11.7% |
+| 2024 | $422.22 | $271.43 | $150.79 | +5.9% |
+| 2025 | $472.89 | $298.08 | $174.81 | +15.9% |
+| 2026 | $513.08 | $324.76 | $188.32 | +7.7% |
+| 2027 | $556.69 | $352.04 | $204.65 | +8.7% |
+
+</CollapsibleTable>
+
+## Which plans have grown the fastest
+
+<ChartBox>
+  <FehbPlanRanking client:load />
+</ChartBox>
+
+A plan's growth rate is only half the story. A slow-growing plan can still be expensive, and
+a fast-growing one can still be cheap, so look at the dollar amounts next to each bar too.
+Benefits also change over time, and a premium says nothing about deductibles or copays.
+
+---
+
+**About the data.** Premiums come from OPM's published rate files for nationwide
+fee-for-service plans and are the biweekly rates for non-postal employees. The 2012 employee
+share is calculated from the change OPM reported for 2013. Regional HMOs are not included.
+Self Plus One coverage was first offered in 2016. GS pay is shown through 2026, the latest
+year of pay tables on this site. Inflation is the Consumer Price Index (CPI-U) from the
+Bureau of Labor Statistics, January to January, also through 2026.
